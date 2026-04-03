@@ -25,21 +25,23 @@ This build now covers the core operator surface plus several generated command f
 
 ## Current tool surface
 
-Current count: `71` tools
+Current count: `91` tools
 
 Main categories:
 - transport and safety: `get_server_config`, `health_check`, raw `Get*`/`Set*` escape hatches
 - identity and global state: product, version, host label, fade, master, blackout
-- playback summaries: storage, audio, output, cue list, timelines, group summaries, preview info
+- playback summaries: storage, audio, output, cue list, timelines, group summaries, global colors, storage-place details, preview info
 - fade and master control
 - storage and deck control
 - cue list control
 - audio and output control
 - group control
 - timelines control
+- global color control
 - deck-level storage-place control
 - generated layer control families
 - ticker and BPM control
+- cue-list item editing and destructive cue-list maintenance
 
 Generated families:
 - `set_layer_opacity`, `set_current_layer_opacity`
@@ -126,9 +128,14 @@ Validated against a real MADRIX instance on `192.168.20.179:80`:
 - `get_output_state`
 - `get_timeline_summary`
 - `get_group_summary`
+- `get_storage_place_details`
 - `set_master`
 - `set_fade_value`
 - generated group write path via `SetGroupValue`
+- no-op cue-list write via `SetCuelistTimeCodeSource=0`
+
+Observed live caveat:
+- the documented global-color endpoints returned the MADRIX documentation page on this specific build instead of scalar values, so the global-color tools are implemented and tested against the official API, but not yet live-confirmed on your instance
 
 ## Development
 

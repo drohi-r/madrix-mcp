@@ -32,6 +32,10 @@ _DESTRUCTIVE_SET_FUNCTIONS = frozenset({
     "SetCuelistPlayStart",
     "SetCuelistPlayStop",
     "SetCuelistPlayToggle",
+    "SetCuelistAddCue",
+    "SetCuelistAddOccupiedStoragePlaces",
+    "SetCuelistDeleteCue",
+    "SetCuelistDeleteAll",
 })
 
 _FADE_TYPES = frozenset({"XF", "WF", "BF", "WipeX", "WipeY", "WipeXC", "WipeYC", "SlideX", "SlideY", "SlideXC", "SlideYC", "WipeZ", "WipeZC", "SlideZ", "SlideZC"})
@@ -119,6 +123,10 @@ def _underscore_pair(first: int, second: str | int | float) -> str:
     return f"{first}_{second}"
 
 
+def _underscore_triple(first: int, second: str | int | float, third: str | int | float) -> str:
+    return f"{first}_{second}_{third}"
+
+
 def _set_no_value(function_name: str, *, confirm: bool = False) -> dict[str, Any]:
     _check_destructive(function_name, confirm)
     return _client().set_function(function_name, "")
@@ -158,6 +166,17 @@ def _set_pair_int(function_name: str, first_name: str, first_value: int, second_
         second_validator(second_value)
     else:
         _validate_non_negative_int(second_value, second_name)
+    _check_destructive(function_name, confirm)
+    return _client().set_function(function_name, _underscore_pair(first_value, second_value))
+
+
+def _set_pair_string(function_name: str, first_name: str, first_value: int, second_name: str, second_value: str, *,
+                     first_validator=None, confirm: bool = False) -> dict[str, Any]:
+    if first_validator:
+        first_validator(first_value)
+    else:
+        _validate_non_negative_int(first_value, first_name)
+    _validate_string_non_empty(second_value, second_name)
     _check_destructive(function_name, confirm)
     return _client().set_function(function_name, _underscore_pair(first_value, second_value))
 
@@ -768,6 +787,66 @@ def get_group_summary(group_id: int) -> str:
     })
 
 
+@mcp.tool()
+@_handle_errors
+def get_global_color(color_id: int) -> str:
+    _validate_non_negative_int(color_id, "color_id")
+    client = _client()
+    result = client.get_functions(
+        [
+            ("GetGlobalColorAvailable", str(color_id)),
+            ("GetGlobalColorDescription", str(color_id)),
+            ("GetGlobalColorRed", str(color_id)),
+            ("GetGlobalColorGreen", str(color_id)),
+            ("GetGlobalColorBlue", str(color_id)),
+            ("GetGlobalColorWhite", str(color_id)),
+            ("GetGlobalColorAlpha", str(color_id)),
+            ("GetGlobalColorRGB", str(color_id)),
+        ]
+    )
+    lines = result["lines"]
+    return _json({
+        "color_id": color_id,
+        "available": lines[0] if len(lines) > 0 else None,
+        "description": lines[1] if len(lines) > 1 else None,
+        "red": lines[2] if len(lines) > 2 else None,
+        "green": lines[3] if len(lines) > 3 else None,
+        "blue": lines[4] if len(lines) > 4 else None,
+        "white": lines[5] if len(lines) > 5 else None,
+        "alpha": lines[6] if len(lines) > 6 else None,
+        "rgb_hex": lines[7] if len(lines) > 7 else None,
+        "raw": result,
+    })
+
+
+@mcp.tool()
+@_handle_errors
+def get_storage_place_details(storage: int, place: int) -> str:
+    _validate_non_negative_int(storage, "storage")
+    _validate_non_negative_int(place, "place")
+    ref = f"S{storage}P{place}"
+    client = _client()
+    result = client.get_functions(
+        [
+            ("GetStoragePlaceDescription", ref),
+            ("GetStoragePlaceFullState", ref),
+            ("GetStoragePlaceThumbTimeStamp", ref),
+        ]
+    )
+    lines = result["lines"]
+    config = load_config()
+    return _json({
+        "storage": storage,
+        "place": place,
+        "reference": ref,
+        "description": lines[0] if len(lines) > 0 else None,
+        "full_state": lines[1] if len(lines) > 1 else None,
+        "thumb_timestamp": lines[2] if len(lines) > 2 else None,
+        "thumb_url": f"{config.base_url}?GetStoragePlaceThumb.png={ref}",
+        "raw": result,
+    })
+
+
 def _create_deck_level_value_tool(*, tool_name: str, function_template: str, field_name: str, minimum: int, maximum: int):
     @_handle_errors
     def tool(deck: str, value: int) -> str:
@@ -865,6 +944,140 @@ def set_timelines_select(index: int) -> str:
 def set_timelines_playback_state(state: int) -> str:
     _validate_int_range(state, "state", minimum=0, maximum=2)
     return _json(_client().set_function("SetTimelinesPlaybackState", state))
+
+
+@mcp.tool()
+@_handle_errors
+def cuelist_go_to(index: int) -> str:
+    return _json(_set_non_negative("SetCuelistGoTo", index, field_name="index"))
+
+
+@mcp.tool()
+@_handle_errors
+def add_cuelist_cue(confirm: bool = False) -> str:
+    return _json(_set_no_value("SetCuelistAddCue", confirm=confirm))
+
+
+@mcp.tool()
+@_handle_errors
+def add_all_occupied_storage_places_to_cuelist(confirm: bool = False) -> str:
+    return _json(_set_no_value("SetCuelistAddOccupiedStoragePlaces", confirm=confirm))
+
+
+@mcp.tool()
+@_handle_errors
+def delete_cuelist_cue(index: int, confirm: bool = False) -> str:
+    return _json(_set_non_negative("SetCuelistDeleteCue", index, field_name="index", confirm=confirm))
+
+
+@mcp.tool()
+@_handle_errors
+def delete_all_cuelist_cues(confirm: bool = False) -> str:
+    return _json(_set_no_value("SetCuelistDeleteAll", confirm=confirm))
+
+
+@mcp.tool()
+@_handle_errors
+def set_cuelist_timecode_source(source: int) -> str:
+    _validate_int_range(source, "source", minimum=0, maximum=4)
+    _check_write()
+    return _json(_client().set_function("SetCuelistTimeCodeSource", source))
+
+
+@mcp.tool()
+@_handle_errors
+def set_cuelist_playback_mode(mode: int) -> str:
+    _validate_int_range(mode, "mode", minimum=0, maximum=1)
+    _check_write()
+    return _json(_client().set_function("SetCuelistPlaybackMode", mode))
+
+
+@mcp.tool()
+@_handle_errors
+def set_cuelist_follow_cue(cue_index: int, follow_cue: int) -> str:
+    return _json(_set_pair_int("SetCuelistFollowCue", "cue_index", cue_index, "follow_cue", follow_cue))
+
+
+@mcp.tool()
+@_handle_errors
+def set_cuelist_storage(cue_index: int, storage: int) -> str:
+    return _json(_set_pair_int("SetCuelistStorage", "cue_index", cue_index, "storage", storage))
+
+
+@mcp.tool()
+@_handle_errors
+def set_cuelist_storage_place(cue_index: int, place: int) -> str:
+    return _json(_set_pair_int("SetCuelistStoragePlace", "cue_index", cue_index, "place", place))
+
+
+@mcp.tool()
+@_handle_errors
+def set_cuelist_fade_type(cue_index: int, fade_type: str) -> str:
+    if fade_type not in _FADE_TYPES and fade_type not in {str(i) for i in range(15)}:
+        raise ValueError(f"fade_type must be one of {sorted(_FADE_TYPES)} or the string numbers 0-14, got {fade_type!r}")
+    return _json(_set_pair_string("SetCuelistFadeType", "cue_index", cue_index, "fade_type", fade_type))
+
+
+@mcp.tool()
+@_handle_errors
+def set_cuelist_fade_time(cue_index: int, seconds: float) -> str:
+    if seconds < 0:
+        raise ValueError(f"seconds must be >= 0, got {seconds}")
+    _validate_non_negative_int(cue_index, "cue_index")
+    _check_write()
+    return _json(_client().set_function("SetCuelistFadeTime", _underscore_pair(cue_index, seconds)))
+
+
+@mcp.tool()
+@_handle_errors
+def set_cuelist_duration(cue_index: int, duration: str) -> str:
+    return _json(_set_pair_string("SetCuelistDuration", "cue_index", cue_index, "duration", duration))
+
+
+@mcp.tool()
+@_handle_errors
+def set_cuelist_timecode(cue_index: int, timecode: str) -> str:
+    return _json(_set_pair_string("SetCuelistTimeCode", "cue_index", cue_index, "timecode", timecode))
+
+
+@mcp.tool()
+@_handle_errors
+def set_cuelist_date(cue_index: int, date_value: str) -> str:
+    return _json(_set_pair_string("SetCuelistDate", "cue_index", cue_index, "date_value", date_value))
+
+
+@mcp.tool()
+@_handle_errors
+def set_cuelist_group_preset(cue_index: int, preset: int) -> str:
+    return _json(_set_pair_int("SetCuelistGroupPreset", "cue_index", cue_index, "preset", preset))
+
+
+@mcp.tool()
+@_handle_errors
+def set_global_color_channel(color_id: int, channel: str, value: int) -> str:
+    _validate_non_negative_int(color_id, "color_id")
+    _validate_u8(value, "value")
+    normalized = channel.strip().lower()
+    mapping = {
+        "red": "SetGlobalColorRed",
+        "green": "SetGlobalColorGreen",
+        "blue": "SetGlobalColorBlue",
+        "white": "SetGlobalColorWhite",
+        "alpha": "SetGlobalColorAlpha",
+    }
+    if normalized not in mapping:
+        raise ValueError(f"channel must be one of {sorted(mapping)}, got {channel!r}")
+    _check_write()
+    return _json(_client().set_function(mapping[normalized], _underscore_pair(color_id, value)))
+
+
+@mcp.tool()
+@_handle_errors
+def set_global_color(color_id: int, component_spec: str) -> str:
+    _validate_non_negative_int(color_id, "color_id")
+    _validate_string_non_empty(component_spec, "component_spec")
+    _check_write()
+    return _json(_client().set_function("SetGlobalColor", _underscore_pair(color_id, component_spec)))
 
 
 @mcp.tool()
