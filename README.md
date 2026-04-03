@@ -13,7 +13,7 @@
 
 An MCP server for [MADRIX](https://www.madrix.com/) LED lighting software. Exposes 108 tools covering storage/deck control, layer management, cue lists, timelines, groups, audio, output, global colors, ticker/BPM, and generated layer control families — all via the MADRIX Remote HTTP interface.
 
-Built for live production. Pairs with [MA2 Agent](https://github.com/drohi-r/grandma2-mcp), [Resolume MCP](https://github.com/drohi-r/resolume-mcp), [Companion MCP](https://github.com/drohi-r/companion-mcp), and [Beyond MCP](https://github.com/drohi-r/beyond-mcp) for full AI-driven show control.
+Built for live production. Pairs with [grandMA2 MCP](https://github.com/drohi-r/grandma2-mcp), [Resolume MCP](https://github.com/drohi-r/resolume-mcp), [Companion MCP](https://github.com/drohi-r/companion-mcp), and [Beyond MCP](https://github.com/drohi-r/beyond-mcp) for full AI-driven show control.
 
 Official MADRIX Remote HTTP docs:
 - [HttpRemoteControl](https://help.madrix.com/m5/httpremote/HttpRemoteControl.html)
@@ -47,6 +47,24 @@ For remote control:
 | `MADRIX_CONFIRM_DESTRUCTIVE` | `0` | Set to `1` to require `confirm=true` on destructive actions |
 | `MADRIX_TIMEOUT_SECONDS` | `5.0` | HTTP timeout |
 | `MADRIX_TRANSPORT` | `stdio` | MCP transport (`stdio`, `sse`, `streamable-http`) |
+
+## Architecture
+
+```mermaid
+graph TD
+    A["MADRIX MCP Server<br/><code>madrix_mcp</code><br/>108 tools · safety gate"] --> B
+    B["HTTP Remote Client<br/>GET/SET commands"] --> C
+    C["MADRIX<br/>Remote HTTP on port 80"]
+
+    D["Safety Profiles<br/>lab · show-safe · read-only"] -.-> A
+    E["Layer Control<br/>Generated tool families<br/>index + current-layer variants"] -.-> A
+
+    style A fill:#1a1a2e,stroke:#00E0A4,color:#fff
+    style B fill:#1a1a2e,stroke:#00E0A4,color:#fff
+    style C fill:#1a1a2e,stroke:#0f3460,color:#fff
+    style D fill:#0f3460,stroke:#0f3460,color:#fff
+    style E fill:#0f3460,stroke:#0f3460,color:#fff
+```
 
 ## Safety profiles
 
