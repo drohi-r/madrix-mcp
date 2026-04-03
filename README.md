@@ -65,7 +65,7 @@ For remote control:
 |----------|---------|-------------|
 | `MADRIX_HOST` | `127.0.0.1` | MADRIX instance IP |
 | `MADRIX_HTTP_PORT` | `80` | MADRIX Remote HTTP port |
-| `MADRIX_REMOTE_PATH` | `/` | Remote HTTP path/root |
+| `MADRIX_REMOTE_PATH` | `/RemoteCommands/` | MADRIX Remote HTTP command path |
 | `MADRIX_ALLOWED_HOSTS` | `127.0.0.1,localhost,::1` | Comma-separated allowlist for target hosts. Set `*` to allow any. |
 | `MADRIX_SAFETY_PROFILE` | `lab` | Safety preset: `lab`, `show-safe`, or `read-only` |
 | `MADRIX_READ_ONLY` | `0` | Set to `1` for read-only mode |

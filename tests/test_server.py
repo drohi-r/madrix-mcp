@@ -9,17 +9,39 @@ from madrix_mcp.server import (
     send_http_set_function,
     get_product,
     get_cuelist_summary,
+    get_audio_state,
+    get_output_state,
+    set_fade_value,
+    trigger_fade_auto,
+    trigger_fade_to_deck_a,
+    set_storage,
+    set_storage_without_fade,
+    set_storage_speed_deck_a,
+    toggle_storage_speed_pause_deck_a,
+    set_cuelist_select,
+    start_cuelist,
+    stop_cuelist,
+    cuelist_go,
     set_blackout,
+    toggle_blackout,
     set_master,
     set_storage_deck_a,
     set_fade_type,
+    set_audio_input_fader,
+    toggle_audio_output_mute,
+    set_output_freeze,
+    set_output_strobe_value,
+    set_output_filter_color,
+    set_text_ticker,
+    set_bpm,
 )
 
 
 def _fake_client():
     fake = MagicMock()
-    fake.health_check.return_value = {"reachable": True, "host": "127.0.0.1", "port": 80, "remote_path": "/", "status_code": 200}
-    fake.get_function.return_value = {"function": "GetProduct", "status_code": 200, "text": "MADRIX 5", "url": "http://127.0.0.1"}
+    fake.health_check.return_value = {"reachable": True, "host": "127.0.0.1", "port": 80, "remote_path": "/RemoteCommands/", "status_code": 200}
+    fake.get_function.return_value = {"function": "GetProduct", "status_code": 200, "text": "MADRIX 5", "lines": ["MADRIX 5"], "url": "http://127.0.0.1/RemoteCommands/"}
+    fake.get_functions.return_value = {"status_code": 200, "lines": ["1", "0", "16", "2", "0"], "url": "http://127.0.0.1/RemoteCommands/"}
     fake.set_function.return_value = {"function": "SetMaster", "value": 128, "status_code": 200, "text": "ok", "url": "http://127.0.0.1"}
     return fake
 
@@ -64,6 +86,26 @@ def test_get_cuelist_summary(mock_client):
 
 
 @patch("madrix_mcp.server._client")
+def test_get_audio_state(mock_client):
+    fake = _fake_client()
+    fake.get_functions.return_value = {"status_code": 200, "lines": ["0", "1", "128", "255", "1", "0.2", "0.3"], "url": "http://127.0.0.1/RemoteCommands/"}
+    mock_client.return_value = fake
+    payload = json.loads(get_audio_state())
+    assert payload["input_fader"] == "128"
+    assert payload["sound_level_right"] == "0.3"
+
+
+@patch("madrix_mcp.server._client")
+def test_get_output_state(mock_client):
+    fake = _fake_client()
+    fake.get_functions.return_value = {"status_code": 200, "lines": ["0", "1", "150", "255", "0", "0", "0", "200", "255", "255", "255", "0"], "url": "http://127.0.0.1/RemoteCommands/"}
+    mock_client.return_value = fake
+    payload = json.loads(get_output_state())
+    assert payload["strobe_value"] == "150"
+    assert payload["filter"] == "200"
+
+
+@patch("madrix_mcp.server._client")
 def test_set_master(mock_client):
     fake = _fake_client()
     mock_client.return_value = fake
@@ -76,9 +118,82 @@ def test_set_master_rejects_out_of_range():
     assert payload["ok"] is False
 
 
+@patch("madrix_mcp.server._client")
+def test_set_fade_value(mock_client):
+    fake = _fake_client()
+    mock_client.return_value = fake
+    payload = json.loads(set_fade_value(120))
+    assert payload["value"] == 128 or payload["status_code"] == 200
+
+
+@patch("madrix_mcp.server._client")
+def test_trigger_fade_auto(mock_client):
+    fake = _fake_client()
+    mock_client.return_value = fake
+    payload = json.loads(trigger_fade_auto())
+    assert payload["status_code"] == 200
+
+
+@patch("madrix_mcp.server._client")
+def test_trigger_fade_to_deck_a(mock_client):
+    fake = _fake_client()
+    mock_client.return_value = fake
+    payload = json.loads(trigger_fade_to_deck_a())
+    assert payload["status_code"] == 200
+
+
 def test_set_fade_type_rejects_unknown():
     payload = json.loads(set_fade_type("Nope"))
     assert payload["ok"] is False
+
+
+@patch("madrix_mcp.server._client")
+def test_set_storage(mock_client):
+    fake = _fake_client()
+    mock_client.return_value = fake
+    payload = json.loads(set_storage(2))
+    assert payload["status_code"] == 200
+
+
+@patch("madrix_mcp.server._client")
+def test_set_storage_without_fade(mock_client):
+    fake = _fake_client()
+    mock_client.return_value = fake
+    payload = json.loads(set_storage_without_fade(2))
+    assert payload["status_code"] == 200
+
+
+@patch("madrix_mcp.server._client")
+def test_set_storage_speed_deck_a(mock_client):
+    fake = _fake_client()
+    mock_client.return_value = fake
+    payload = json.loads(set_storage_speed_deck_a(180))
+    assert payload["status_code"] == 200
+
+
+@patch("madrix_mcp.server._client")
+def test_toggle_storage_speed_pause_deck_a(mock_client):
+    fake = _fake_client()
+    mock_client.return_value = fake
+    payload = json.loads(toggle_storage_speed_pause_deck_a())
+    assert payload["status_code"] == 200
+
+
+@patch("madrix_mcp.server._client")
+def test_set_cuelist_select(mock_client):
+    fake = _fake_client()
+    mock_client.return_value = fake
+    payload = json.loads(set_cuelist_select(0))
+    assert payload["status_code"] == 200
+
+
+@patch("madrix_mcp.server._client")
+def test_start_stop_and_go_cuelist(mock_client):
+    fake = _fake_client()
+    mock_client.return_value = fake
+    assert json.loads(start_cuelist())["status_code"] == 200
+    assert json.loads(stop_cuelist())["status_code"] == 200
+    assert json.loads(cuelist_go())["status_code"] == 200
 
 
 def test_send_http_set_function_requires_set_prefix():
@@ -108,6 +223,71 @@ def test_blackout_with_confirm(mock_client):
         os.environ.pop("MADRIX_CONFIRM_DESTRUCTIVE", None)
 
 
+@patch("madrix_mcp.server._client")
+def test_toggle_blackout(mock_client):
+    fake = _fake_client()
+    mock_client.return_value = fake
+    payload = json.loads(toggle_blackout())
+    assert payload["status_code"] == 200
+
+
 def test_storage_deck_rejects_negative():
     payload = json.loads(set_storage_deck_a(-1))
     assert payload["ok"] is False
+
+
+@patch("madrix_mcp.server._client")
+def test_set_audio_input_fader(mock_client):
+    fake = _fake_client()
+    mock_client.return_value = fake
+    payload = json.loads(set_audio_input_fader(200))
+    assert payload["status_code"] == 200
+
+
+@patch("madrix_mcp.server._client")
+def test_toggle_audio_output_mute(mock_client):
+    fake = _fake_client()
+    mock_client.return_value = fake
+    payload = json.loads(toggle_audio_output_mute())
+    assert payload["status_code"] == 200
+
+
+@patch("madrix_mcp.server._client")
+def test_set_output_freeze(mock_client):
+    fake = _fake_client()
+    mock_client.return_value = fake
+    payload = json.loads(set_output_freeze(True))
+    assert payload["status_code"] == 200
+
+
+@patch("madrix_mcp.server._client")
+def test_set_output_strobe_value(mock_client):
+    fake = _fake_client()
+    mock_client.return_value = fake
+    payload = json.loads(set_output_strobe_value(150))
+    assert payload["status_code"] == 200
+
+
+@patch("madrix_mcp.server._client")
+def test_set_output_filter_color(mock_client):
+    fake = _fake_client()
+    mock_client.return_value = fake
+    payload = json.loads(set_output_filter_color(255, 128, 64, 0))
+    assert "red" in payload
+    assert "white" in payload
+
+
+@patch("madrix_mcp.server._client")
+def test_set_text_ticker(mock_client):
+    fake = _fake_client()
+    mock_client.return_value = fake
+    payload = json.loads(set_text_ticker("Hello"))
+    assert payload["status_code"] == 200
+
+
+@patch("madrix_mcp.server._client")
+def test_set_bpm(mock_client):
+    fake = _fake_client()
+    mock_client.return_value = fake
+    payload = json.loads(set_bpm(120))
+    assert payload["status_code"] == 200

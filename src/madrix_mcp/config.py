@@ -30,9 +30,11 @@ def _parse_allowed_hosts(raw: str) -> frozenset[str]:
 
 
 def _normalize_remote_path(raw: str) -> str:
-    path = (raw or "/").strip()
+    path = (raw or "/RemoteCommands/").strip()
     if not path.startswith("/"):
         path = "/" + path
+    if not path.endswith("/"):
+        path += "/"
     return path
 
 
@@ -40,7 +42,7 @@ def _normalize_remote_path(raw: str) -> str:
 class MadrixConfig:
     host: str = "127.0.0.1"
     http_port: int = 80
-    remote_path: str = "/"
+    remote_path: str = "/RemoteCommands/"
     allowed_hosts: frozenset[str] = field(default_factory=lambda: frozenset({"127.0.0.1", "localhost", "::1"}))
     safety_profile: str = "lab"
     read_only: bool = False
@@ -86,7 +88,7 @@ def load_config() -> MadrixConfig:
     config = MadrixConfig(
         host=os.getenv("MADRIX_HOST", "127.0.0.1"),
         http_port=_parse_port("MADRIX_HTTP_PORT", "80"),
-        remote_path=_normalize_remote_path(os.getenv("MADRIX_REMOTE_PATH", "/")),
+        remote_path=_normalize_remote_path(os.getenv("MADRIX_REMOTE_PATH", "/RemoteCommands/")),
         allowed_hosts=_parse_allowed_hosts(os.getenv("MADRIX_ALLOWED_HOSTS", _DEFAULT_ALLOWED_HOSTS)),
         safety_profile=profile,
         read_only=read_only,

@@ -19,6 +19,7 @@ def test_default_profile():
     with patch.dict(os.environ, {}, clear=True):
         config = load_config()
     assert config.safety_profile == "lab"
+    assert config.remote_path == "/RemoteCommands/"
     assert config.read_only is False
     assert config.confirm_destructive is False
 

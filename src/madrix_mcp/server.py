@@ -24,7 +24,14 @@ _DESTRUCTIVE_SET_FUNCTIONS = frozenset({
     "SetMaster",
     "SetStorageDeckA",
     "SetStorageDeckB",
+    "SetStorage",
+    "SetStorageWithoutFade",
+    "SetStorageWithoutFadeDeckA",
+    "SetStorageWithoutFadeDeckB",
     "SetCuelistPlay",
+    "SetCuelistPlayStart",
+    "SetCuelistPlayStop",
+    "SetCuelistPlayToggle",
 })
 
 _FADE_TYPES = frozenset({"XF", "WF", "BF", "WipeX", "WipeY", "WipeXC", "WipeYC", "SlideX", "SlideY", "SlideXC", "SlideYC", "WipeZ", "WipeZC", "SlideZ", "SlideZC"})
@@ -79,6 +86,16 @@ def _validate_u8(value: int, name: str) -> None:
 def _validate_non_negative_int(value: int, name: str) -> None:
     if value < 0:
         raise ValueError(f"{name} must be >= 0, got {value}")
+
+
+def _validate_string_non_empty(value: str, name: str) -> None:
+    if not value.strip():
+        raise ValueError(f"{name} must be a non-empty string.")
+
+
+def _set_no_value(function_name: str, *, confirm: bool = False) -> dict[str, Any]:
+    _check_destructive(function_name, confirm)
+    return _client().set_function(function_name, "")
 
 
 @mcp.tool()
@@ -160,13 +177,91 @@ def get_blackout() -> str:
 @_handle_errors
 def get_storage_state() -> str:
     client = _client()
+    result = client.get_functions(
+        [
+            ("GetStorage", None),
+            ("GetStorageDeckA", None),
+            ("GetStorageDeckB", None),
+            ("GetStoragePlace", None),
+            ("GetStoragePlaceDeckA", None),
+            ("GetStoragePlaceDeckB", None),
+        ]
+    )
+    lines = result["lines"]
     return _json({
-        "storage": client.get_function("GetStorage"),
-        "storage_deck_a": client.get_function("GetStorageDeckA"),
-        "storage_deck_b": client.get_function("GetStorageDeckB"),
-        "place": client.get_function("GetStoragePlace"),
-        "place_deck_a": client.get_function("GetStoragePlaceDeckA"),
-        "place_deck_b": client.get_function("GetStoragePlaceDeckB"),
+        "storage": lines[0] if len(lines) > 0 else None,
+        "storage_deck_a": lines[1] if len(lines) > 1 else None,
+        "storage_deck_b": lines[2] if len(lines) > 2 else None,
+        "place": lines[3] if len(lines) > 3 else None,
+        "place_deck_a": lines[4] if len(lines) > 4 else None,
+        "place_deck_b": lines[5] if len(lines) > 5 else None,
+        "raw": result,
+    })
+
+
+@mcp.tool()
+@_handle_errors
+def get_audio_state() -> str:
+    client = _client()
+    result = client.get_functions(
+        [
+            ("GetAudioInputMute", None),
+            ("GetAudioOutputMute", None),
+            ("GetAudioInputFader", None),
+            ("GetAudioOutputFader", None),
+            ("GetAutoGainControl", None),
+            ("GetSoundLevel", "0"),
+            ("GetSoundLevel", "1"),
+        ]
+    )
+    lines = result["lines"]
+    return _json({
+        "input_mute": lines[0] if len(lines) > 0 else None,
+        "output_mute": lines[1] if len(lines) > 1 else None,
+        "input_fader": lines[2] if len(lines) > 2 else None,
+        "output_fader": lines[3] if len(lines) > 3 else None,
+        "auto_gain_input": lines[4] if len(lines) > 4 else None,
+        "sound_level_left": lines[5] if len(lines) > 5 else None,
+        "sound_level_right": lines[6] if len(lines) > 6 else None,
+        "raw": result,
+    })
+
+
+@mcp.tool()
+@_handle_errors
+def get_output_state() -> str:
+    client = _client()
+    result = client.get_functions(
+        [
+            ("GetOutputFreeze", None),
+            ("GetOutputStrobe", None),
+            ("GetOutputStrobeValue", None),
+            ("GetOutputStrobeColorRed", None),
+            ("GetOutputStrobeColorGreen", None),
+            ("GetOutputStrobeColorBlue", None),
+            ("GetOutputStrobeColorWhite", None),
+            ("GetOutputFilter", None),
+            ("GetOutputFilterRed", None),
+            ("GetOutputFilterGreen", None),
+            ("GetOutputFilterBlue", None),
+            ("GetOutputFilterWhite", None),
+        ]
+    )
+    lines = result["lines"]
+    return _json({
+        "freeze": lines[0] if len(lines) > 0 else None,
+        "strobe": lines[1] if len(lines) > 1 else None,
+        "strobe_value": lines[2] if len(lines) > 2 else None,
+        "strobe_red": lines[3] if len(lines) > 3 else None,
+        "strobe_green": lines[4] if len(lines) > 4 else None,
+        "strobe_blue": lines[5] if len(lines) > 5 else None,
+        "strobe_white": lines[6] if len(lines) > 6 else None,
+        "filter": lines[7] if len(lines) > 7 else None,
+        "filter_red": lines[8] if len(lines) > 8 else None,
+        "filter_green": lines[9] if len(lines) > 9 else None,
+        "filter_blue": lines[10] if len(lines) > 10 else None,
+        "filter_white": lines[11] if len(lines) > 11 else None,
+        "raw": result,
     })
 
 
@@ -174,12 +269,23 @@ def get_storage_state() -> str:
 @_handle_errors
 def get_cuelist_summary() -> str:
     client = _client()
+    result = client.get_functions(
+        [
+            ("GetCuelistSelected", None),
+            ("GetCuelistPlay", None),
+            ("GetCuelistCount", None),
+            ("GetCuelistCueCurrent", None),
+            ("GetCuelistTimeCodeSource", None),
+        ]
+    )
+    lines = result["lines"]
     return _json({
-        "selected": client.get_function("GetCuelistSelected"),
-        "playing": client.get_function("GetCuelistPlay"),
-        "count": client.get_function("GetCuelistCount"),
-        "current_cue": client.get_function("GetCuelistCueCurrent"),
-        "timecode_source": client.get_function("GetCuelistTimeCodeSource"),
+        "selected": lines[0] if len(lines) > 0 else None,
+        "playing": lines[1] if len(lines) > 1 else None,
+        "count": lines[2] if len(lines) > 2 else None,
+        "current_cue": lines[3] if len(lines) > 3 else None,
+        "timecode_source": lines[4] if len(lines) > 4 else None,
+        "raw": result,
     })
 
 
@@ -203,6 +309,42 @@ def set_fade_type(name: str) -> str:
 
 @mcp.tool()
 @_handle_errors
+def set_fade_value(value: int) -> str:
+    _check_write()
+    _validate_u8(value, "value")
+    return _json(_client().set_function("SetFadeValue", value))
+
+
+@mcp.tool()
+@_handle_errors
+def trigger_fade_auto() -> str:
+    _check_write()
+    return _json(_set_no_value("SetFadeAuto"))
+
+
+@mcp.tool()
+@_handle_errors
+def trigger_fade_to_deck_a() -> str:
+    _check_write()
+    return _json(_set_no_value("SetFadeToDeckA"))
+
+
+@mcp.tool()
+@_handle_errors
+def trigger_fade_to_deck_b() -> str:
+    _check_write()
+    return _json(_set_no_value("SetFadeToDeckB"))
+
+
+@mcp.tool()
+@_handle_errors
+def trigger_fade_to_center() -> str:
+    _check_write()
+    return _json(_set_no_value("SetFadeToCenter"))
+
+
+@mcp.tool()
+@_handle_errors
 def set_master(level: int, confirm: bool = False) -> str:
     _validate_u8(level, "level")
     _check_destructive("SetMaster", confirm)
@@ -214,6 +356,20 @@ def set_master(level: int, confirm: bool = False) -> str:
 def set_blackout(enabled: bool, confirm: bool = False) -> str:
     _check_destructive("SetBlackout", confirm)
     return _json(_client().set_function("SetBlackout", 1 if enabled else 0))
+
+
+@mcp.tool()
+@_handle_errors
+def toggle_blackout(confirm: bool = False) -> str:
+    return _json(_set_no_value("SetBlackoutToggle", confirm=confirm))
+
+
+@mcp.tool()
+@_handle_errors
+def set_storage(index: int, confirm: bool = False) -> str:
+    _validate_non_negative_int(index, "index")
+    _check_destructive("SetStorage", confirm)
+    return _json(_client().set_function("SetStorage", index))
 
 
 @mcp.tool()
@@ -234,9 +390,96 @@ def set_storage_deck_b(index: int, confirm: bool = False) -> str:
 
 @mcp.tool()
 @_handle_errors
-def set_cuelist_play(playing: bool, confirm: bool = False) -> str:
-    _check_destructive("SetCuelistPlay", confirm)
-    return _json(_client().set_function("SetCuelistPlay", 1 if playing else 0))
+def set_storage_without_fade(index: int, confirm: bool = False) -> str:
+    _validate_non_negative_int(index, "index")
+    _check_destructive("SetStorageWithoutFade", confirm)
+    return _json(_client().set_function("SetStorageWithoutFade", index))
+
+
+@mcp.tool()
+@_handle_errors
+def set_storage_without_fade_deck_a(index: int, confirm: bool = False) -> str:
+    _validate_non_negative_int(index, "index")
+    _check_destructive("SetStorageWithoutFadeDeckA", confirm)
+    return _json(_client().set_function("SetStorageWithoutFadeDeckA", index))
+
+
+@mcp.tool()
+@_handle_errors
+def set_storage_without_fade_deck_b(index: int, confirm: bool = False) -> str:
+    _validate_non_negative_int(index, "index")
+    _check_destructive("SetStorageWithoutFadeDeckB", confirm)
+    return _json(_client().set_function("SetStorageWithoutFadeDeckB", index))
+
+
+@mcp.tool()
+@_handle_errors
+def set_storage_speed_deck_a(value: int) -> str:
+    _check_write()
+    _validate_u8(value, "value")
+    return _json(_client().set_function("SetStorageSpeedDeckA", value))
+
+
+@mcp.tool()
+@_handle_errors
+def set_storage_speed_deck_b(value: int) -> str:
+    _check_write()
+    _validate_u8(value, "value")
+    return _json(_client().set_function("SetStorageSpeedDeckB", value))
+
+
+@mcp.tool()
+@_handle_errors
+def toggle_storage_speed_pause_deck_a() -> str:
+    _check_write()
+    return _json(_set_no_value("SetStorageSpeedPauseToggleDeckA"))
+
+
+@mcp.tool()
+@_handle_errors
+def toggle_storage_speed_pause_deck_b() -> str:
+    _check_write()
+    return _json(_set_no_value("SetStorageSpeedPauseToggleDeckB"))
+
+
+@mcp.tool()
+@_handle_errors
+def set_cuelist_select(index: int) -> str:
+    _check_write()
+    _validate_non_negative_int(index, "index")
+    return _json(_client().set_function("SetCuelistSelect", index))
+
+
+@mcp.tool()
+@_handle_errors
+def start_cuelist(confirm: bool = False) -> str:
+    return _json(_set_no_value("SetCuelistPlayStart", confirm=confirm))
+
+
+@mcp.tool()
+@_handle_errors
+def stop_cuelist(confirm: bool = False) -> str:
+    return _json(_set_no_value("SetCuelistPlayStop", confirm=confirm))
+
+
+@mcp.tool()
+@_handle_errors
+def toggle_cuelist_play(confirm: bool = False) -> str:
+    return _json(_set_no_value("SetCuelistPlayToggle", confirm=confirm))
+
+
+@mcp.tool()
+@_handle_errors
+def cuelist_go() -> str:
+    _check_write()
+    return _json(_set_no_value("SetCuelistGo"))
+
+
+@mcp.tool()
+@_handle_errors
+def cuelist_back() -> str:
+    _check_write()
+    return _json(_set_no_value("SetCuelistBack"))
 
 
 @mcp.tool()
@@ -248,6 +491,21 @@ def set_audio_input_mute(enabled: bool) -> str:
 
 @mcp.tool()
 @_handle_errors
+def toggle_audio_input_mute() -> str:
+    _check_write()
+    return _json(_set_no_value("SetAudioInputMuteToggle"))
+
+
+@mcp.tool()
+@_handle_errors
+def set_audio_input_fader(value: int) -> str:
+    _check_write()
+    _validate_u8(value, "value")
+    return _json(_client().set_function("SetAudioInputFader", value))
+
+
+@mcp.tool()
+@_handle_errors
 def set_audio_output_mute(enabled: bool) -> str:
     _check_write()
     return _json(_client().set_function("SetAudioOutputMute", 1 if enabled else 0))
@@ -255,12 +513,136 @@ def set_audio_output_mute(enabled: bool) -> str:
 
 @mcp.tool()
 @_handle_errors
-def get_preview_info() -> str:
+def toggle_audio_output_mute() -> str:
+    _check_write()
+    return _json(_set_no_value("SetAudioOutputMuteToggle"))
+
+
+@mcp.tool()
+@_handle_errors
+def set_audio_output_fader(value: int) -> str:
+    _check_write()
+    _validate_u8(value, "value")
+    return _json(_client().set_function("SetAudioOutputFader", value))
+
+
+@mcp.tool()
+@_handle_errors
+def set_auto_gain_input(enabled: bool) -> str:
+    _check_write()
+    return _json(_client().set_function("SetAutoGainInput", 1 if enabled else 0))
+
+
+@mcp.tool()
+@_handle_errors
+def toggle_auto_gain_input() -> str:
+    _check_write()
+    return _json(_set_no_value("SetAutoGainInputToggle"))
+
+
+@mcp.tool()
+@_handle_errors
+def set_output_freeze(enabled: bool) -> str:
+    _check_write()
+    return _json(_client().set_function("SetOutputFreeze", 1 if enabled else 0))
+
+
+@mcp.tool()
+@_handle_errors
+def toggle_output_freeze() -> str:
+    _check_write()
+    return _json(_set_no_value("SetOutputFreezeToggle"))
+
+
+@mcp.tool()
+@_handle_errors
+def set_output_strobe(enabled: bool) -> str:
+    _check_write()
+    return _json(_client().set_function("SetOutputStrobe", 1 if enabled else 0))
+
+
+@mcp.tool()
+@_handle_errors
+def toggle_output_strobe() -> str:
+    _check_write()
+    return _json(_set_no_value("SetOutputStrobeToggle"))
+
+
+@mcp.tool()
+@_handle_errors
+def set_output_strobe_value(value: int) -> str:
+    _check_write()
+    _validate_u8(value, "value")
+    return _json(_client().set_function("SetOutputStrobeValue", value))
+
+
+@mcp.tool()
+@_handle_errors
+def set_output_strobe_color(red: int, green: int, blue: int, white: int = 0) -> str:
+    _check_write()
+    _validate_u8(red, "red")
+    _validate_u8(green, "green")
+    _validate_u8(blue, "blue")
+    _validate_u8(white, "white")
     client = _client()
     return _json({
-        "deck_a_bitmap": client.get_function("GetPreviewDeckA.bmp"),
-        "deck_b_bitmap": client.get_function("GetPreviewDeckB.bmp"),
-        "output_bitmap": client.get_function("GetPreviewOutput.bmp"),
+        "red": client.set_function("SetOutputStrobeColorRed", red),
+        "green": client.set_function("SetOutputStrobeColorGreen", green),
+        "blue": client.set_function("SetOutputStrobeColorBlue", blue),
+        "white": client.set_function("SetOutputStrobeColorWhite", white),
+    })
+
+
+@mcp.tool()
+@_handle_errors
+def set_output_filter(level: int) -> str:
+    _check_write()
+    _validate_u8(level, "level")
+    return _json(_client().set_function("SetOutputFilter", level))
+
+
+@mcp.tool()
+@_handle_errors
+def set_output_filter_color(red: int, green: int, blue: int, white: int = 0) -> str:
+    _check_write()
+    _validate_u8(red, "red")
+    _validate_u8(green, "green")
+    _validate_u8(blue, "blue")
+    _validate_u8(white, "white")
+    client = _client()
+    return _json({
+        "red": client.set_function("SetOutputFilterRed", red),
+        "green": client.set_function("SetOutputFilterGreen", green),
+        "blue": client.set_function("SetOutputFilterBlue", blue),
+        "white": client.set_function("SetOutputFilterWhite", white),
+    })
+
+
+@mcp.tool()
+@_handle_errors
+def set_text_ticker(text: str) -> str:
+    _check_write()
+    _validate_string_non_empty(text, "text")
+    return _json(_client().set_function("SetTextTicker", text))
+
+
+@mcp.tool()
+@_handle_errors
+def set_bpm(value: int) -> str:
+    _check_write()
+    _validate_non_negative_int(value, "value")
+    return _json(_client().set_function("SetBpm", value))
+
+
+@mcp.tool()
+@_handle_errors
+def get_preview_info() -> str:
+    config = load_config()
+    return _json({
+        "deck_a_bitmap_url": f"{config.base_url}?GetPreviewDeckA.bmp",
+        "deck_b_bitmap_url": f"{config.base_url}?GetPreviewDeckB.bmp",
+        "output_bitmap_url": f"{config.base_url}?GetPreviewOutput.bmp",
+        "note": "Preview bitmap URLs are exposed directly because they are binary assets, not scalar text values.",
     })
 
 

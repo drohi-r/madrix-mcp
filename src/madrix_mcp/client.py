@@ -46,6 +46,7 @@ class MadrixClient:
             "value": value,
             "status_code": response.status_code,
             "text": response.text,
+            "lines": response.text.splitlines(),
             "url": str(response.request.url),
         }
 
@@ -57,5 +58,16 @@ class MadrixClient:
             "value": value,
             "status_code": response.status_code,
             "text": response.text,
+            "url": str(response.request.url),
+        }
+
+    def get_functions(self, names: list[tuple[str, str | None]]) -> dict[str, Any]:
+        params = [(name, "" if value is None else str(value)) for name, value in names]
+        response = self._request(params)
+        lines = response.text.splitlines()
+        return {
+            "functions": [name for name, _value in names],
+            "status_code": response.status_code,
+            "lines": lines,
             "url": str(response.request.url),
         }
