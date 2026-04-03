@@ -12,37 +12,42 @@ This repo is built around the official MADRIX Remote HTTP interface:
 
 ## Scope
 
-First release focuses on the safest official surface:
+This build now covers the core operator surface plus several generated command families:
 - Remote HTTP `Get*` functions for state reads
 - Remote HTTP `Set*` functions for targeted control
+- timeline control
+- group summaries and group value/preset control
+- deck and storage-place controls
+- generated layer control families for opacity, submaster, blind, solo, mixmode, and filter
 - host allowlisting
 - read-only and show-safe profiles
 - explicit destructive confirmation
 
 ## Current tool surface
 
-- `get_server_config`
-- `health_check`
-- `send_http_get_function`
-- `send_http_set_function`
-- `get_product`
-- `get_version`
-- `get_host_label`
-- `get_fade_time`
-- `get_master`
-- `get_blackout`
-- `get_storage_state`
-- `get_cuelist_summary`
-- `get_preview_info`
-- `set_fade_time`
-- `set_fade_type`
-- `set_master`
-- `set_blackout`
-- `set_storage_deck_a`
-- `set_storage_deck_b`
-- `set_cuelist_play`
-- `set_audio_input_mute`
-- `set_audio_output_mute`
+Current count: `71` tools
+
+Main categories:
+- transport and safety: `get_server_config`, `health_check`, raw `Get*`/`Set*` escape hatches
+- identity and global state: product, version, host label, fade, master, blackout
+- playback summaries: storage, audio, output, cue list, timelines, group summaries, preview info
+- fade and master control
+- storage and deck control
+- cue list control
+- audio and output control
+- group control
+- timelines control
+- deck-level storage-place control
+- generated layer control families
+- ticker and BPM control
+
+Generated families:
+- `set_layer_opacity`, `set_current_layer_opacity`
+- `set_layer_submaster`, `set_current_layer_submaster`
+- `set_layer_blind`, `set_current_layer_blind`
+- `set_layer_solo`, `set_current_layer_solo`
+- `set_layer_mixmode`, `set_current_layer_mixmode`
+- `set_layer_filter`, `set_current_layer_filter`
 
 ## Quick start
 
@@ -109,6 +114,21 @@ For remote control:
 - read-only mode blocks all writes
 - destructive confirmation protects `SetBlackout`, `SetMaster`, storage deck switches, and cue-list play changes
 - raw HTTP function tools are available, but they are still gated by the same safety model
+
+## Live validation
+
+Validated against a real MADRIX instance on `192.168.20.179:80`:
+- `health_check`
+- `get_product`
+- `get_cuelist_summary`
+- `get_storage_state`
+- `get_audio_state`
+- `get_output_state`
+- `get_timeline_summary`
+- `get_group_summary`
+- `set_master`
+- `set_fade_value`
+- generated group write path via `SetGroupValue`
 
 ## Development
 

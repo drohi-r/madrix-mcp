@@ -35,6 +35,8 @@ _DESTRUCTIVE_SET_FUNCTIONS = frozenset({
 })
 
 _FADE_TYPES = frozenset({"XF", "WF", "BF", "WipeX", "WipeY", "WipeXC", "WipeYC", "SlideX", "SlideY", "SlideXC", "SlideYC", "WipeZ", "WipeZC", "SlideZ", "SlideZC"})
+_DECK_SUFFIXES = {"A": "DeckA", "B": "DeckB"}
+_LAYER_RANGE_MAX = 8
 
 
 def _client() -> MadrixClient:
@@ -88,14 +90,76 @@ def _validate_non_negative_int(value: int, name: str) -> None:
         raise ValueError(f"{name} must be >= 0, got {value}")
 
 
+def _validate_int_range(value: int, name: str, *, minimum: int, maximum: int) -> None:
+    if not (minimum <= value <= maximum):
+        raise ValueError(f"{name} must be between {minimum} and {maximum}, got {value}")
+
+
 def _validate_string_non_empty(value: str, name: str) -> None:
     if not value.strip():
         raise ValueError(f"{name} must be a non-empty string.")
 
 
+def _normalize_deck(deck: str) -> str:
+    normalized = deck.strip().upper()
+    if normalized not in _DECK_SUFFIXES:
+        raise ValueError(f"deck must be one of {sorted(_DECK_SUFFIXES)}, got {deck!r}")
+    return normalized
+
+
+def _deck_suffix(deck: str) -> str:
+    return _DECK_SUFFIXES[_normalize_deck(deck)]
+
+
+def _validate_layer_index(layer: int) -> None:
+    _validate_int_range(layer, "layer", minimum=1, maximum=_LAYER_RANGE_MAX)
+
+
+def _underscore_pair(first: int, second: str | int | float) -> str:
+    return f"{first}_{second}"
+
+
 def _set_no_value(function_name: str, *, confirm: bool = False) -> dict[str, Any]:
     _check_destructive(function_name, confirm)
     return _client().set_function(function_name, "")
+
+
+def _set_bool(function_name: str, enabled: bool, *, confirm: bool = False) -> dict[str, Any]:
+    _check_destructive(function_name, confirm)
+    return _client().set_function(function_name, 1 if enabled else 0)
+
+
+def _set_u8(function_name: str, value: int, field_name: str = "value", *, confirm: bool = False) -> dict[str, Any]:
+    _validate_u8(value, field_name)
+    _check_destructive(function_name, confirm)
+    return _client().set_function(function_name, value)
+
+
+def _set_non_negative(function_name: str, value: int, field_name: str = "value", *, confirm: bool = False) -> dict[str, Any]:
+    _validate_non_negative_int(value, field_name)
+    _check_destructive(function_name, confirm)
+    return _client().set_function(function_name, value)
+
+
+def _set_float_min(function_name: str, value: float, field_name: str, minimum: float, *, confirm: bool = False) -> dict[str, Any]:
+    if value < minimum:
+        raise ValueError(f"{field_name} must be >= {minimum}, got {value}")
+    _check_destructive(function_name, confirm)
+    return _client().set_function(function_name, value)
+
+
+def _set_pair_int(function_name: str, first_name: str, first_value: int, second_name: str, second_value: int, *,
+                  second_validator=None, first_validator=None, confirm: bool = False) -> dict[str, Any]:
+    if first_validator:
+        first_validator(first_value)
+    else:
+        _validate_non_negative_int(first_value, first_name)
+    if second_validator:
+        second_validator(second_value)
+    else:
+        _validate_non_negative_int(second_value, second_name)
+    _check_destructive(function_name, confirm)
+    return _client().set_function(function_name, _underscore_pair(first_value, second_value))
 
 
 @mcp.tool()
@@ -644,6 +708,339 @@ def get_preview_info() -> str:
         "output_bitmap_url": f"{config.base_url}?GetPreviewOutput.bmp",
         "note": "Preview bitmap URLs are exposed directly because they are binary assets, not scalar text values.",
     })
+
+
+@mcp.tool()
+@_handle_errors
+def get_timeline_summary() -> str:
+    client = _client()
+    result = client.get_functions(
+        [
+            ("GetTimelinesSelected", None),
+            ("GetTimelinesActive", None),
+            ("GetTimelinesCount", None),
+            ("GetTimelinesPlaybackState", None),
+            ("GetTimelinesDuration", None),
+        ]
+    )
+    lines = result["lines"]
+    return _json({
+        "selected": lines[0] if len(lines) > 0 else None,
+        "active": lines[1] if len(lines) > 1 else None,
+        "count": lines[2] if len(lines) > 2 else None,
+        "playback_state": lines[3] if len(lines) > 3 else None,
+        "duration": lines[4] if len(lines) > 4 else None,
+        "raw": result,
+    })
+
+
+@mcp.tool()
+@_handle_errors
+def get_group_summary(group_id: int) -> str:
+    _validate_non_negative_int(group_id, "group_id")
+    client = _client()
+    result = client.get_functions(
+        [
+            ("GetGroupFadeTime", None),
+            ("GetGroupCount", None),
+            ("GetGroupDisplayName", str(group_id)),
+            ("GetGroupDisplayColor", str(group_id)),
+            ("GetGroupDefaultValue", str(group_id)),
+            ("GetGroupFlashMode", str(group_id)),
+            ("GetGroupValue", str(group_id)),
+            ("GetGroupPresetDescription", str(group_id)),
+            ("GetGroupPresetFullState", str(group_id)),
+        ]
+    )
+    lines = result["lines"]
+    return _json({
+        "group_id": group_id,
+        "fade_time": lines[0] if len(lines) > 0 else None,
+        "count": lines[1] if len(lines) > 1 else None,
+        "display_name": lines[2] if len(lines) > 2 else None,
+        "display_color": lines[3] if len(lines) > 3 else None,
+        "default_value": lines[4] if len(lines) > 4 else None,
+        "flash_mode": lines[5] if len(lines) > 5 else None,
+        "value": lines[6] if len(lines) > 6 else None,
+        "preset_description": lines[7] if len(lines) > 7 else None,
+        "preset_full_state": lines[8] if len(lines) > 8 else None,
+        "raw": result,
+    })
+
+
+def _create_deck_level_value_tool(*, tool_name: str, function_template: str, field_name: str, minimum: int, maximum: int):
+    @_handle_errors
+    def tool(deck: str, value: int) -> str:
+        _validate_int_range(value, field_name, minimum=minimum, maximum=maximum)
+        function_name = function_template.format(deck=_deck_suffix(deck))
+        return _json(_client().set_function(function_name, value))
+
+    tool.__name__ = tool_name
+    tool.__doc__ = f"Set {field_name} on deck A or B."
+    globals()[tool_name] = mcp.tool()(tool)
+
+
+def _create_deck_level_float_tool(*, tool_name: str, function_template: str, field_name: str, minimum: float):
+    @_handle_errors
+    def tool(deck: str, value: float) -> str:
+        if value < minimum:
+            raise ValueError(f"{field_name} must be >= {minimum}, got {value}")
+        function_name = function_template.format(deck=_deck_suffix(deck))
+        return _json(_client().set_function(function_name, value))
+
+    tool.__name__ = tool_name
+    tool.__doc__ = f"Set {field_name} on deck A or B."
+    globals()[tool_name] = mcp.tool()(tool)
+
+
+def _create_layer_property_tool(*, tool_name: str, function_template: str, field_name: str, minimum: int, maximum: int):
+    @_handle_errors
+    def tool(deck: str, layer: int, value: int) -> str:
+        _validate_layer_index(layer)
+        _validate_int_range(value, field_name, minimum=minimum, maximum=maximum)
+        function_name = function_template.format(deck=_deck_suffix(deck))
+        return _json(_client().set_function(function_name, _underscore_pair(layer, value)))
+
+    tool.__name__ = tool_name
+    tool.__doc__ = f"Set {field_name} for a specific layer on deck A or B."
+    globals()[tool_name] = mcp.tool()(tool)
+
+
+def _create_current_layer_property_tool(*, tool_name: str, function_template: str, field_name: str, minimum: int, maximum: int):
+    @_handle_errors
+    def tool(deck: str, value: int) -> str:
+        _validate_int_range(value, field_name, minimum=minimum, maximum=maximum)
+        function_name = function_template.format(deck=_deck_suffix(deck))
+        return _json(_client().set_function(function_name, value))
+
+    tool.__name__ = tool_name
+    tool.__doc__ = f"Set {field_name} for the current layer on deck A or B."
+    globals()[tool_name] = mcp.tool()(tool)
+
+
+def _create_exact_layer_property_tool(*, tool_name: str, function_template: str, field_name: str, minimum: int, maximum: int):
+    @_handle_errors
+    def tool(deck: str, layer: int, value: int) -> str:
+        _validate_layer_index(layer)
+        _validate_int_range(value, field_name, minimum=minimum, maximum=maximum)
+        function_name = function_template.format(deck=_deck_suffix(deck), layer=f"{layer:02d}")
+        return _json(_client().set_function(function_name, value))
+
+    tool.__name__ = tool_name
+    tool.__doc__ = f"Set {field_name} for a specific layer on deck A or B."
+    globals()[tool_name] = mcp.tool()(tool)
+
+
+def _create_layer_toggle_tool(*, tool_name: str, function_template: str, field_name: str):
+    @_handle_errors
+    def tool(deck: str, layer: int, enabled: bool) -> str:
+        _validate_layer_index(layer)
+        function_name = function_template.format(deck=_deck_suffix(deck), layer=f"{layer:02d}")
+        return _json(_client().set_function(function_name, 1 if enabled else 0))
+
+    tool.__name__ = tool_name
+    tool.__doc__ = f"Set {field_name} for a specific layer on deck A or B."
+    globals()[tool_name] = mcp.tool()(tool)
+
+
+def _create_current_layer_toggle_tool(*, tool_name: str, function_template: str, field_name: str):
+    @_handle_errors
+    def tool(deck: str, enabled: bool) -> str:
+        function_name = function_template.format(deck=_deck_suffix(deck))
+        return _json(_client().set_function(function_name, 1 if enabled else 0))
+
+    tool.__name__ = tool_name
+    tool.__doc__ = f"Set {field_name} for the current layer on deck A or B."
+    globals()[tool_name] = mcp.tool()(tool)
+
+
+@mcp.tool()
+@_handle_errors
+def set_timelines_select(index: int) -> str:
+    return _json(_set_non_negative("SetTimelinesSelect", index, field_name="index"))
+
+
+@mcp.tool()
+@_handle_errors
+def set_timelines_playback_state(state: int) -> str:
+    _validate_int_range(state, "state", minimum=0, maximum=2)
+    return _json(_client().set_function("SetTimelinesPlaybackState", state))
+
+
+@mcp.tool()
+@_handle_errors
+def set_group_fade_time(seconds: float) -> str:
+    return _json(_set_float_min("SetGroupFadeTime", seconds, "seconds", 0.0))
+
+
+@mcp.tool()
+@_handle_errors
+def set_group_preset(index: int) -> str:
+    return _json(_set_non_negative("SetGroupPreset", index, field_name="index"))
+
+
+@mcp.tool()
+@_handle_errors
+def set_group_preset_with_fade(index: int) -> str:
+    return _json(_set_non_negative("SetGroupPresetWithFade", index, field_name="index"))
+
+
+@mcp.tool()
+@_handle_errors
+def set_group_value(group_id: int, value: int) -> str:
+    return _json(
+        _set_pair_int(
+            "SetGroupValue",
+            "group_id",
+            group_id,
+            "value",
+            value,
+            second_validator=lambda v: _validate_u8(v, "value"),
+        )
+    )
+
+
+@mcp.tool()
+@_handle_errors
+def set_group_flash_mode(group_id: int, enabled: bool) -> str:
+    _validate_non_negative_int(group_id, "group_id")
+    _check_write()
+    return _json(_client().set_function("SetGroupFlashMode", _underscore_pair(group_id, 1 if enabled else 0)))
+
+
+@mcp.tool()
+@_handle_errors
+def reset_group_values_to_defaults(confirm: bool = False) -> str:
+    return _json(_set_no_value("SetGroupValuesDefaults", confirm=confirm))
+
+
+@mcp.tool()
+@_handle_errors
+def select_layer(deck: str, layer: int) -> str:
+    _validate_layer_index(layer)
+    function_name = f"SetLayer{_deck_suffix(deck)}"
+    return _json(_client().set_function(function_name, layer))
+
+
+@mcp.tool()
+@_handle_errors
+def set_text_ticker_layer(deck: str, layer: int, text: str) -> str:
+    _validate_layer_index(layer)
+    _validate_string_non_empty(text, "text")
+    function_name = f"SetTextTickerLayer{_deck_suffix(deck)}"
+    return _json(_client().set_function(function_name, _underscore_pair(layer, text)))
+
+
+_create_deck_level_value_tool(
+    tool_name="set_deck_filter",
+    function_template="SetFilter{deck}",
+    field_name="value",
+    minimum=0,
+    maximum=102,
+)
+_create_deck_level_value_tool(
+    tool_name="set_deck_submaster",
+    function_template="SetSubmaster{deck}",
+    field_name="value",
+    minimum=0,
+    maximum=255,
+)
+_create_deck_level_value_tool(
+    tool_name="set_storage_place_submaster",
+    function_template="SetStoragePlaceSubmaster{deck}",
+    field_name="value",
+    minimum=0,
+    maximum=255,
+)
+_create_deck_level_value_tool(
+    tool_name="set_storage_place_filter",
+    function_template="SetStoragePlaceFilter{deck}",
+    field_name="value",
+    minimum=0,
+    maximum=102,
+)
+_create_deck_level_float_tool(
+    tool_name="set_storage_place_pitch",
+    function_template="SetStoragePlacePitch{deck}",
+    field_name="value",
+    minimum=-10.0,
+)
+_create_layer_property_tool(
+    tool_name="set_layer_opacity",
+    function_template="SetLayerOpacity{deck}",
+    field_name="value",
+    minimum=0,
+    maximum=255,
+)
+_create_current_layer_property_tool(
+    tool_name="set_current_layer_opacity",
+    function_template="SetLayerOpacityCurrent{deck}",
+    field_name="value",
+    minimum=0,
+    maximum=255,
+)
+_create_layer_property_tool(
+    tool_name="set_layer_submaster",
+    function_template="SetLayerSubmaster{deck}",
+    field_name="value",
+    minimum=0,
+    maximum=255,
+)
+_create_current_layer_property_tool(
+    tool_name="set_current_layer_submaster",
+    function_template="SetLayerSubmasterCurrent{deck}",
+    field_name="value",
+    minimum=0,
+    maximum=255,
+)
+_create_layer_toggle_tool(
+    tool_name="set_layer_blind",
+    function_template="SetLayerBlind{layer}{deck}",
+    field_name="blind",
+)
+_create_current_layer_toggle_tool(
+    tool_name="set_current_layer_blind",
+    function_template="SetLayerBlindCurrent{deck}",
+    field_name="blind",
+)
+_create_layer_toggle_tool(
+    tool_name="set_layer_solo",
+    function_template="SetLayerSolo{layer}{deck}",
+    field_name="solo",
+)
+_create_current_layer_toggle_tool(
+    tool_name="set_current_layer_solo",
+    function_template="SetLayerSoloCurrent{deck}",
+    field_name="solo",
+)
+_create_exact_layer_property_tool(
+    tool_name="set_layer_mixmode",
+    function_template="SetLayerMixmode{layer}{deck}",
+    field_name="value",
+    minimum=0,
+    maximum=21,
+)
+_create_current_layer_property_tool(
+    tool_name="set_current_layer_mixmode",
+    function_template="SetLayerMixmodeCurrent{deck}",
+    field_name="value",
+    minimum=0,
+    maximum=21,
+)
+_create_exact_layer_property_tool(
+    tool_name="set_layer_filter",
+    function_template="SetLayerFilter{layer}{deck}",
+    field_name="value",
+    minimum=0,
+    maximum=102,
+)
+_create_current_layer_property_tool(
+    tool_name="set_current_layer_filter",
+    function_template="SetLayerFilterCurrent{deck}",
+    field_name="value",
+    minimum=0,
+    maximum=102,
+)
 
 
 def main() -> None:

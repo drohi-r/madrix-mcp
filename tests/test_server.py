@@ -11,6 +11,8 @@ from madrix_mcp.server import (
     get_cuelist_summary,
     get_audio_state,
     get_output_state,
+    get_timeline_summary,
+    get_group_summary,
     set_fade_value,
     trigger_fade_auto,
     trigger_fade_to_deck_a,
@@ -33,7 +35,18 @@ from madrix_mcp.server import (
     set_output_strobe_value,
     set_output_filter_color,
     set_text_ticker,
+    set_text_ticker_layer,
     set_bpm,
+    set_timelines_select,
+    set_timelines_playback_state,
+    set_group_value,
+    set_group_flash_mode,
+    select_layer,
+    set_deck_filter,
+    set_storage_place_pitch,
+    set_layer_opacity,
+    set_current_layer_blind,
+    set_layer_mixmode,
 )
 
 
@@ -106,6 +119,30 @@ def test_get_output_state(mock_client):
 
 
 @patch("madrix_mcp.server._client")
+def test_get_timeline_summary(mock_client):
+    fake = _fake_client()
+    fake.get_functions.return_value = {"status_code": 200, "lines": ["0", "0", "2", "1", "00:12"], "url": "http://127.0.0.1/RemoteCommands/"}
+    mock_client.return_value = fake
+    payload = json.loads(get_timeline_summary())
+    assert payload["selected"] == "0"
+    assert payload["duration"] == "00:12"
+
+
+@patch("madrix_mcp.server._client")
+def test_get_group_summary(mock_client):
+    fake = _fake_client()
+    fake.get_functions.return_value = {
+        "status_code": 200,
+        "lines": ["1.2", "4", "Front Wash", "#ffffff", "255", "0", "200", "Preset 2", "1"],
+        "url": "http://127.0.0.1/RemoteCommands/",
+    }
+    mock_client.return_value = fake
+    payload = json.loads(get_group_summary(2))
+    assert payload["group_id"] == 2
+    assert payload["display_name"] == "Front Wash"
+
+
+@patch("madrix_mcp.server._client")
 def test_set_master(mock_client):
     fake = _fake_client()
     mock_client.return_value = fake
@@ -164,6 +201,38 @@ def test_set_storage_without_fade(mock_client):
 
 
 @patch("madrix_mcp.server._client")
+def test_set_timelines_select(mock_client):
+    fake = _fake_client()
+    mock_client.return_value = fake
+    payload = json.loads(set_timelines_select(1))
+    assert payload["status_code"] == 200
+    fake.set_function.assert_called_with("SetTimelinesSelect", 1)
+
+
+def test_set_timelines_playback_state_rejects_out_of_range():
+    payload = json.loads(set_timelines_playback_state(3))
+    assert payload["ok"] is False
+
+
+@patch("madrix_mcp.server._client")
+def test_set_group_value(mock_client):
+    fake = _fake_client()
+    mock_client.return_value = fake
+    payload = json.loads(set_group_value(2, 200))
+    assert payload["status_code"] == 200
+    fake.set_function.assert_called_with("SetGroupValue", "2_200")
+
+
+@patch("madrix_mcp.server._client")
+def test_set_group_flash_mode(mock_client):
+    fake = _fake_client()
+    mock_client.return_value = fake
+    payload = json.loads(set_group_flash_mode(3, True))
+    assert payload["status_code"] == 200
+    fake.set_function.assert_called_with("SetGroupFlashMode", "3_1")
+
+
+@patch("madrix_mcp.server._client")
 def test_set_storage_speed_deck_a(mock_client):
     fake = _fake_client()
     mock_client.return_value = fake
@@ -177,6 +246,74 @@ def test_toggle_storage_speed_pause_deck_a(mock_client):
     mock_client.return_value = fake
     payload = json.loads(toggle_storage_speed_pause_deck_a())
     assert payload["status_code"] == 200
+
+
+@patch("madrix_mcp.server._client")
+def test_select_layer(mock_client):
+    fake = _fake_client()
+    mock_client.return_value = fake
+    payload = json.loads(select_layer("b", 3))
+    assert payload["status_code"] == 200
+    fake.set_function.assert_called_with("SetLayerDeckB", 3)
+
+
+@patch("madrix_mcp.server._client")
+def test_set_deck_filter(mock_client):
+    fake = _fake_client()
+    mock_client.return_value = fake
+    payload = json.loads(set_deck_filter("A", 12))
+    assert payload["status_code"] == 200
+    fake.set_function.assert_called_with("SetFilterDeckA", 12)
+
+
+@patch("madrix_mcp.server._client")
+def test_set_storage_place_pitch(mock_client):
+    fake = _fake_client()
+    mock_client.return_value = fake
+    payload = json.loads(set_storage_place_pitch("B", 1.5))
+    assert payload["status_code"] == 200
+    fake.set_function.assert_called_with("SetStoragePlacePitchDeckB", 1.5)
+
+
+@patch("madrix_mcp.server._client")
+def test_set_layer_opacity(mock_client):
+    fake = _fake_client()
+    mock_client.return_value = fake
+    payload = json.loads(set_layer_opacity("A", 4, 220))
+    assert payload["status_code"] == 200
+    fake.set_function.assert_called_with("SetLayerOpacityDeckA", "4_220")
+
+
+def test_set_layer_opacity_rejects_bad_layer():
+    payload = json.loads(set_layer_opacity("A", 9, 220))
+    assert payload["ok"] is False
+
+
+@patch("madrix_mcp.server._client")
+def test_set_current_layer_blind(mock_client):
+    fake = _fake_client()
+    mock_client.return_value = fake
+    payload = json.loads(set_current_layer_blind("B", True))
+    assert payload["status_code"] == 200
+    fake.set_function.assert_called_with("SetLayerBlindCurrentDeckB", 1)
+
+
+@patch("madrix_mcp.server._client")
+def test_set_layer_mixmode(mock_client):
+    fake = _fake_client()
+    mock_client.return_value = fake
+    payload = json.loads(set_layer_mixmode("A", 2, 10))
+    assert payload["status_code"] == 200
+    fake.set_function.assert_called_with("SetLayerMixmode02DeckA", 10)
+
+
+@patch("madrix_mcp.server._client")
+def test_set_text_ticker_layer(mock_client):
+    fake = _fake_client()
+    mock_client.return_value = fake
+    payload = json.loads(set_text_ticker_layer("A", 2, "Hello"))
+    assert payload["status_code"] == 200
+    fake.set_function.assert_called_with("SetTextTickerLayerDeckA", "2_Hello")
 
 
 @patch("madrix_mcp.server._client")
