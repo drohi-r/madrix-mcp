@@ -1,5 +1,11 @@
-.venv/
+.claude/
 __pycache__/
-.pytest_cache/
 *.pyc
+.venv/
+*.egg-info/
+dist/
+build/
+.env
 .DS_Store
+.pytest_cache/
+uv.lock

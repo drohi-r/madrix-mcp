@@ -1,17 +1,76 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="420" viewBox="0 0 1600 420" fill="none">
-  <rect width="1600" height="420" fill="#0D1117"/>
-  <rect x="40" y="40" width="1520" height="340" rx="28" fill="url(#g)"/>
-  <g opacity="0.28">
-    <circle cx="1320" cy="120" r="180" fill="#00E0A4"/>
-    <circle cx="1180" cy="300" r="210" fill="#00A3FF"/>
-  </g>
-  <text x="90" y="170" fill="#F5F7FA" font-family="Arial, sans-serif" font-size="72" font-weight="700">MADRIX MCP</text>
-  <text x="92" y="230" fill="#D6DEE8" font-family="Arial, sans-serif" font-size="28">Operator-grade MCP server for MADRIX Remote HTTP control</text>
-  <text x="92" y="285" fill="#B4C0CF" font-family="Arial, sans-serif" font-size="24">Read-first. Host-allowlisted. Show-safe by default.</text>
+<svg width="1600" height="520" viewBox="0 0 1600 520" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="title desc">
+  <title id="title">MADRIX MCP</title>
+  <desc id="desc">MCP server for MADRIX LED lighting — 108 tools for remote HTTP control.</desc>
   <defs>
-    <linearGradient id="g" x1="40" y1="40" x2="1560" y2="380" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#111827"/>
-      <stop offset="1" stop-color="#172554"/>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="520" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#0A0A0A"/>
+      <stop offset="1" stop-color="#060606"/>
     </linearGradient>
+
+    <linearGradient id="beamFill1" x1="1520" y1="0" x2="600" y2="520" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#00E0A4" stop-opacity="0.65"/>
+      <stop offset="0.35" stop-color="#00B882" stop-opacity="0.2"/>
+      <stop offset="1" stop-color="#008F64" stop-opacity="0"/>
+    </linearGradient>
+
+    <linearGradient id="beamFill2" x1="1600" y1="0" x2="900" y2="520" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#00E0A4" stop-opacity="0.4"/>
+      <stop offset="0.35" stop-color="#00B882" stop-opacity="0.12"/>
+      <stop offset="1" stop-color="#008F64" stop-opacity="0"/>
+    </linearGradient>
+
+    <linearGradient id="beamFill3" x1="1440" y1="0" x2="400" y2="520" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#33FFCC" stop-opacity="0.35"/>
+      <stop offset="0.3" stop-color="#00E0A4" stop-opacity="0.08"/>
+      <stop offset="1" stop-color="#00B882" stop-opacity="0"/>
+    </linearGradient>
+
+    <radialGradient id="srcGlow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#00E0A4" stop-opacity="0.7"/>
+      <stop offset="0.4" stop-color="#00B882" stop-opacity="0.15"/>
+      <stop offset="1" stop-color="#008F64" stop-opacity="0"/>
+    </radialGradient>
+
+    <radialGradient id="ambient" cx="0.65" cy="0.15" r="0.65" gradientUnits="objectBoundingBox">
+      <stop offset="0" stop-color="#00E0A4" stop-opacity="0.035"/>
+      <stop offset="1" stop-color="#00B882" stop-opacity="0"/>
+    </radialGradient>
   </defs>
+
+  <rect width="1600" height="520" fill="url(#bg)"/>
+  <rect width="1600" height="520" fill="url(#ambient)"/>
+
+  <polygon points="1500,0 1560,0 800,520 600,520" fill="url(#beamFill3)"/>
+  <polygon points="1555,0 1600,0 920,520 680,520" fill="url(#beamFill1)"/>
+  <polygon points="1600,0 1600,35 1120,520 980,520" fill="url(#beamFill2)"/>
+
+  <line x1="1530" y1="0" x2="700" y2="520" stroke="#00E0A4" stroke-width="0.8" opacity="0.2"/>
+  <line x1="1578" y1="0" x2="800" y2="520" stroke="#00E0A4" stroke-width="0.8" opacity="0.25"/>
+  <line x1="1600" y1="18" x2="1050" y2="520" stroke="#00E0A4" stroke-width="0.8" opacity="0.15"/>
+
+  <circle cx="1590" cy="0" r="70" fill="url(#srcGlow)"/>
+
+  <text x="80" y="80" fill="#484848" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="600" letter-spacing="5">MADRIX LED LIGHTING CONTROL</text>
+
+  <rect x="80" y="96" width="70" height="2.5" rx="1.25" fill="#00E0A4"/>
+
+  <text x="66" y="240" fill="#FFFFFF" font-family="Arial Black, Arial, Helvetica, sans-serif" font-size="138" font-weight="900" letter-spacing="2">MADRIX</text>
+
+  <text x="84" y="290" fill="#3D3D3D" font-family="Arial, Helvetica, sans-serif" font-size="15" font-weight="600" letter-spacing="6">STORAGE · LAYERS · CUES · REMOTE HTTP</text>
+
+  <rect x="80" y="410" width="360" height="1" fill="#1C1C1C"/>
+
+  <g transform="translate(80, 450)">
+    <text x="0" y="0" fill="#00E0A4" font-family="Arial, Helvetica, sans-serif" font-size="30" font-weight="900">108</text>
+    <text x="56" y="0" fill="#3D3D3D" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="600" letter-spacing="3">TOOLS</text>
+
+    <circle cx="130" cy="-5" r="2" fill="#252525"/>
+
+    <text x="150" y="0" fill="#00E0A4" font-family="Arial, Helvetica, sans-serif" font-size="30" font-weight="900">67</text>
+    <text x="186" y="0" fill="#3D3D3D" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="600" letter-spacing="3">TESTS</text>
+  </g>
+
+  <rect x="80" y="472" width="240" height="1.5" rx="0.75" fill="#00E0A4" opacity="0.12"/>
+
+  <text x="1520" y="492" fill="#1E1E1E" font-family="Arial, Helvetica, sans-serif" font-size="11" font-weight="600" letter-spacing="4" text-anchor="end">MODEL CONTEXT PROTOCOL</text>
 </svg>
