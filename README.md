@@ -227,6 +227,32 @@ Each family provides both index-based and current-layer variants:
 }
 ```
 
+## Codex
+
+Create a `codex.json` MCP config file:
+
+```json
+{
+  "mcpServers": {
+    "madrix": {
+      "command": "uv",
+      "args": ["run", "--directory", "/path/to/madrix-mcp", "python", "-m", "madrix_mcp"],
+      "env": {
+        "MADRIX_HOST": "127.0.0.1",
+        "MADRIX_HTTP_PORT": "80",
+        "MADRIX_SAFETY_PROFILE": "show-safe"
+      }
+    }
+  }
+}
+```
+
+Then run Codex with:
+
+```bash
+codex --mcp-config codex.json
+```
+
 ## Production safety
 
 This server is designed for live show environments where accidental writes can disrupt a running LED installation.
